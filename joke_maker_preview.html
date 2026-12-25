@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>معاينة تطبيق صانع النكت</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-4 sm:p-6">
+  <div class="max-w-lg mx-auto space-y-4">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between gap-3 pb-2 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[var(--card)] border border-[var(--card-border)] flex items-center justify-center text-xl">
+          😂
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold leading-tight">صانع النكت</h1>
+          <p id="headerSubtitle" class="text-xs text-[var(--muted-foreground)]">معاينة تفاعلية لتطبيق الأندرويد</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="statsBtn" class="px-3 py-1.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] text-xs font-semibold hover:opacity-85 transition">
+          📊 إحصائيات
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="grid grid-cols-3 gap-2 bg-[var(--card)] p-1.5 rounded-2xl border border-[var(--card-border)]">
+      <button data-tab="generate" class="tab-btn py-2 rounded-xl text-xs font-bold transition">✨ توليد</button>
+      <button data-tab="create" class="tab-btn py-2 rounded-xl text-xs font-bold transition">✍️ إنشاء</button>
+      <button data-tab="library" class="tab-btn py-2 rounded-xl text-xs font-bold transition">🔖 مكتبتي (<span id="favBadge">0</span>)</button>
+    </nav>
+
+    <!-- Toast / Snackbar -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold shadow-lg"></div>
+
+    <!-- Generate Tab -->
+    <section id="tab-generate" class="space-y-3">
+      <!-- Mode selector -->
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-3 space-y-2">
+        <p class="text-xs font-semibold text-[var(--muted-foreground)]">طريقة التوليد</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-mode="MIX" class="mode-btn py-2 rounded-xl text-xs font-bold border border-[var(--border)] transition">خلط ذكي</button>
+          <button data-mode="CURATED" class="mode-btn py-2 rounded-xl text-xs font-bold border border-[var(--border)] transition">المكتبة</button>
+          <button data-mode="CREATIVE" class="mode-btn py-2 rounded-xl text-xs font-bold border border-[var(--border)] transition">توليد إبداعي</button>
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div id="categoryChips" class="flex gap-2 overflow-x-auto pb-1"></div>
+
+      <!-- Keyword input -->
+      <div class="relative">
+        <input
+          id="topicInput"
+          type="text"
+          placeholder="كلمة أو موضوع اختياري (مثل: قهوة، مدير، قطة...)"
+          class="w-full px-4 py-3 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-sm placeholder:text-[var(--placeholder)] focus:outline-none focus:border-[var(--primary)]"
+        />
+      </div>
+
+      <!-- Featured Joke Card -->
+      <article class="bg-[var(--card)] border border-[var(--card-border)] rounded-3xl p-5 space-y-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="jokeCatBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)]"></span>
+            <span id="jokeMetaBadge" class="px-3 py-1 rounded-full text-xs font-semibold text-[var(--muted-foreground)] bg-[var(--background)] border border-[var(--border)]"></span>
+          </div>
+          <span class="text-base">✨</span>
+        </div>
+
+        <p id="jokeSetup" class="text-lg font-bold leading-relaxed"></p>
+
+        <div id="jokePunchlineWrap" class="p-4 rounded-2xl bg-[var(--background)] border border-[var(--primary)]/40">
+          <p id="jokePunchline" class="text-base font-extrabold text-[var(--primary)] leading-relaxed"></p>
+        </div>
+
+        <button id="speakBtn" class="w-full py-2.5 rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-extrabold hover:opacity-90 transition flex items-center justify-center gap-2">
+          🔊 استمع إلى النكتة بصوت عربي
+        </button>
+
+        <div class="flex items-center justify-between pt-3 border-t border-[var(--border)]">
+          <button id="laughBtn" class="px-3 py-1.5 rounded-full bg-[var(--background)] border border-[var(--border)] text-xs font-bold hover:opacity-80 transition">
+            😂 أضحكتني <span id="laughCount" class="text-[var(--primary)]"></span>
+          </button>
+          <div class="flex items-center gap-1.5">
+            <button id="favBtn" title="مفضلة" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] text-xs font-bold hover:opacity-80 transition">🤍</button>
+            <button id="remixBtn" title="تعديل وحفظ" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] text-xs font-bold hover:opacity-80 transition">✏️</button>
+            <button id="copyBtn" title="نسخ" class="px-2.5 py-1.5 rounded-xl border border-[var(--border)] text-xs font-bold hover:opacity-80 transition">📋</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Generate Button -->
+      <button id="generateBtn" class="w-full py-3.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold shadow-sm hover:opacity-95 active:scale-[0.99] transition">
+        🎲 ولّد نكتة جديدة
+      </button>
+    </section>
+
+    <!-- Create Tab -->
+    <section id="tab-create" class="hidden space-y-3">
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-bold">استوديو تأليف النكت</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">اكتب نكتتك أو دع المولّد يقترح لك الأفكار</p>
+        </div>
+        <button id="autoComposeBtn" class="px-3 py-2 rounded-xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-bold whitespace-nowrap hover:opacity-90 transition">
+          ✨ اقترح كاملة
+        </button>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold text-[var(--muted-foreground)]">التصنيف</label>
+          <select id="draftCategory" class="px-3 py-1.5 rounded-xl bg-[var(--background)] border border-[var(--border)] text-xs font-semibold"></select>
+        </div>
+
+        <label class="flex items-center justify-between text-xs font-semibold">
+          <span>نكتة من جزأين (مقدمة + قفشة)</span>
+          <input id="draftTwoPart" type="checkbox" checked class="accent-[var(--primary)] w-4 h-4" />
+        </label>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span id="setupLabel" class="text-xs font-bold text-[var(--muted-foreground)]">المقدمة / السؤال</span>
+            <button id="suggestSetupBtn" class="text-xs font-semibold text-[var(--primary)] hover:underline">💡 اقترح مقدمة</button>
+          </div>
+          <textarea id="draftSetup" rows="2" placeholder="اكتب المقدمة هنا..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]"></textarea>
+        </div>
+
+        <div id="punchlineFieldWrap" class="space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[var(--muted-foreground)]">القفشة / الجواب المضحك</span>
+            <button id="suggestPunchlineBtn" class="text-xs font-semibold text-[var(--primary)] hover:underline">💡 اقترح قفشة</button>
+          </div>
+          <textarea id="draftPunchline" rows="2" placeholder="اكتب القفشة المضحكة..." class="w-full px-3 py-2 rounded-xl bg-[var(--background)] border border-[var(--border)] text-sm focus:outline-none focus:border-[var(--primary)]"></textarea>
+        </div>
+
+        <button id="saveDraftBtn" class="w-full py-3 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-extrabold hover:opacity-95 transition">
+          ✅ حفظ النكتة في مكتبتي
+        </button>
+      </div>
+    </section>
+
+    <!-- Library Tab -->
+    <section id="tab-library" class="hidden space-y-3">
+      <div class="grid grid-cols-3 gap-2 bg-[var(--card)] border border-[var(--card-border)] p-1.5 rounded-2xl">
+        <button data-sec="FAVORITES" class="sec-btn py-2 rounded-xl text-xs font-bold transition">المفضلة</button>
+        <button data-sec="MY_JOKES" class="sec-btn py-2 rounded-xl text-xs font-bold transition">نكتي</button>
+        <button data-sec="HISTORY" class="sec-btn py-2 rounded-xl text-xs font-bold transition">السجل</button>
+      </div>
+
+      <input id="librarySearch" type="text" placeholder="ابحث داخل المكتبة..." class="w-full px-4 py-2.5 rounded-2xl bg-[var(--card)] border border-[var(--card-border)] text-sm focus:outline-none focus:border-[var(--primary)]" />
+
+      <div id="libraryList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- Stats Modal -->
+    <div id="statsModal" class="hidden fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+      <div class="bg-[var(--card)] border border-[var(--card-border)] rounded-3xl p-5 w-full max-w-xs space-y-3 shadow-xl">
+        <h3 class="text-base font-extrabold">📊 إحصائيات الضحك</h3>
+        <div class="space-y-2 text-xs">
+          <div class="flex justify-between p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"><span>✨ النكت المولّدة</span><strong id="stGen" class="text-[var(--primary)]">0</strong></div>
+          <div class="flex justify-between p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"><span>✍️ من تأليفك</span><strong id="stCreate" class="text-[var(--primary)]">0</strong></div>
+          <div class="flex justify-between p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"><span>❤️ المفضلة</span><strong id="stFav" class="text-[var(--primary)]">0</strong></div>
+          <div class="flex justify-between p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"><span>😂 عدد الضحكات</span><strong id="stLaugh" class="text-[var(--primary)]">0</strong></div>
+        </div>
+        <button id="closeStatsBtn" class="w-full py-2.5 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold">حسناً</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const categories = [
+      { id: "ALL", title: "الكل", emoji: "✨" },
+      { id: "MOROCCAN", title: "مغربية", emoji: "🇲🇦" },
+      { id: "GENERAL", title: "مضحكة", emoji: "😄" },
+      { id: "PROGRAMMERS", title: "مبرمجين", emoji: "💻" },
+      { id: "SCHOOL", title: "مدرسة", emoji: "📚" },
+      { id: "WORK", title: "عمل", emoji: "💼" },
+      { id: "AI_TECH", title: "تقنية", emoji: "🤖" },
+      { id: "FAMILY", title: "عائلة", emoji: "🏠" },
+      { id: "RIDDLES", title: "ألغاز", emoji: "🧩" }
+    ];
+
+    const curatedJokes = [
+      { id: "ma_01", setup: "واحد المغربي دخل عند مول الحانوت وقاليه: عندك السكر؟", punchline: "قاليه مول الحانوت: إييه عندي! قاليه: الله يشافيك، عطيني نص كيلو أتاي!", category: "MOROCCAN", style: "كلاسيكية" },
+      { id: "ma_02", setup: "الواليدة ملي كاتقول ليك: «جي لهنا ما غادي ندير ليك والو»...", punchline: "عرف راسك راك دخلتي للمرحلة النهائية، وبلا ما تسوّل فـ التفاصيل!", category: "MOROCCAN", style: "عائلية" },
+      { id: "ma_04", setup: "الويفي فالدار بحال الشيفور ديال الطاكسي الصغير...", punchline: "واقف قدامك وملي كاتبغيه بالصح، كيدير راسو ما شافكش وكيطير!", category: "MOROCCAN", style: "سريعة" },
+      { id: "ma_05", setup: "واحد الكسول سولوه: شنو كادير فـ حياتك؟", punchline: "قالهم: كانريح من الخدمة. قالوليه: ولكن نتا أصلاً ما خدامش! قالهم: راه غير الفكرة كاتعيي!", category: "MOROCCAN", style: "ساخرة" },
+      { id: "ma_07", setup: "المغربي ملي كايمشي للطبيب وكايقوليه: «نقص من أتاي والخبز»...", punchline: "كايخرج من عندو وكايقول فخاطرو: صافي، نشري غير برّاد صغير باش ما نكونش كذبت عليه!", category: "MOROCCAN", style: "ساخرة" },
+      { id: "ma_10", setup: "جوج صحاب تلاقاو فالمقهى، الأول قال: «اليوم غادي نبدأ الريجيم!»", punchline: "الثاني قاليه: بالصح؟ قاليه: إييه، غير يجيب الكارصون كاس ديال القهوة والحرشة الأولى ونبدأ غدا!", category: "MOROCCAN", style: "كلاسيكية" },
+      { id: "ma_12", setup: "الواليدة ملي كاتسولها: «فين هو التيليكوموند؟»", punchline: "كاتقوليك: راه قدامك! وما كاتلقاهش حتى كاتنوض هي وتمدو ليك من فوق التلفازة نيشان!", category: "MOROCCAN", style: "عائلية" },
+      { id: "ma_14", setup: "المعلم قال للتلميذ: عطيني جملة مفيدة فيها كلمة «كسكسو».", punchline: "قال التلميذ: يوم الجمعة كاين كسكسو، وما كاين حتى شي جملة أفيد من هادي أ أستاذ!", category: "MOROCCAN", style: "سؤال وجواب" },
+      { id: "gen_01", setup: "واحد دخل مطعم وطلب سمك مشوي...", punchline: "قاله النادل: تحب معاه ليمون؟ قاله: لا والله، خليه يجي لوحده عشان ما يخجلش!", category: "GENERAL", style: "كلاسيكية" },
+      { id: "gen_02", setup: "ليش القهوة دايماً متفائلة الصبح؟", punchline: "لأنها تعرف إن الكل ما يقدر يبدأ يومه بدونها!", category: "GENERAL", style: "سؤال وجواب" },
+      { id: "dev_01", setup: "كم مبرمجاً نحتاج لتغيير مصباح كهربائي؟", punchline: "ولا واحد! لأن المشكلة أصلاً في الهاردوير!", category: "PROGRAMMERS", style: "سؤال وجواب" },
+      { id: "dev_04", setup: "أكثر جملة تخيف المبرمجين ليست «يوجد خطأ في الكود»...", punchline: "بل «غريب! الكود اشتغل من أول مرة وما أعرف ليش!»", category: "PROGRAMMERS", style: "ساخرة" },
+      { id: "dev_05", setup: "لماذا يفضل المبرمجون الوضع الداكن (Dark Mode)؟", punchline: "لأن الضوء يجذب الحشرات (Bugs)!", category: "PROGRAMMERS", style: "سريعة" },
+      { id: "sch_01", setup: "الأستاذ سأل التلميذ: ليش جيت متأخر اليوم؟", punchline: "قال التلميذ: حلمت إني في مباراة كرة قدم وما رضيت أخرج قبل ما يصفّر الحكم!", category: "SCHOOL", style: "عائلية" },
+      { id: "sch_04", setup: "طالب فتح الكتاب الساعة 11 بالليل عشان يذاكر...", punchline: "اكتشف فجأة إن السقف فيه تفاصيل معمارية مذهلة تستحق التأمل!", category: "SCHOOL", style: "ساخرة" },
+      { id: "wrk_01", setup: "المدير للموظف: لماذا تنظر إلى ساعتك كل خمس دقائق؟", punchline: "الموظف: أطمئن إن الزمن ما زال يمشي وما علّق في اجتماعنا!", category: "WORK", style: "ساخرة" },
+      { id: "wrk_02", setup: "أطول خمس ثوانٍ في حياة الموظف...", punchline: "لما يكتب لك المدير: «فاضي شوي؟ أبيك في موضوع بسيط»!", category: "WORK", style: "سريعة" },
+      { id: "ai_01", setup: "سألت الذكاء الاصطناعي: هل ستأخذ مكاني في المستقبل؟", punchline: "قال لي: لا تقلق، أنا حتى الآن أضيع لما أطلب مني تطلع لي صورة يد بخمس أصابع مضبوطة!", category: "AI_TECH", style: "ساخرة" },
+      { id: "ai_04", setup: "ليش الروبوت ما يقدر يسوي دايت؟", punchline: "لأنه كل شوي ياخذ «بايت» (Byte) زيادة!", category: "AI_TECH", style: "سؤال وجواب" },
+      { id: "fam_02", setup: "الأم لما تقول: «أنا مش زعلانة»...", punchline: "هذا معناه إن الاجتماع العائلي الطارئ يبدأ خلال ثلاث ثوانٍ!", category: "FAMILY", style: "عائلية" },
+      { id: "fam_05", setup: "لما تسأل أهلك: وش العشا اليوم؟ ويقولون: «الموجود».", punchline: "اكتشاف جديد: كلمة «الموجود» معناها افتح الثلاجة وأبدع بخيالك!", category: "FAMILY", style: "عائلية" },
+      { id: "rid_01", setup: "شيء يمشي ويقف وليس له أرجل، ويتكلم وليس له فم، ما هو؟", punchline: "الإشعارات اللي تصحيك الساعة ٣ الفجر!", category: "RIDDLES", style: "سؤال وجواب" },
+      { id: "rid_04", setup: "لماذا لا تستطيع الأشجار أن تكذب؟", punchline: "لأن أوراقها دايماً مكشوفة!", category: "RIDDLES", style: "سؤال وجواب" }
+    ];
+
+    const actors = ["مبرمج متحمس", "صديقي النشيط", "طالب ذكي", "موظف مثالي", "روبوت مبتدئ", "جارنا الظريف"];
+    const defaultTopics = ["القهوة الصباحية", "الاجتماع الصباحي", "تعديل بسيط في الكود", "الواي فاي", "كاسة الشاي"];
+    const templates = [
+      (a, t) => [`${a} قرر أن يخصّص يومه بالكامل لـ «${t}»...`, `وبعد خمس دقائق فقط، أعلن أن «${t}» يحتاج استراحة قهوة طويلة قبل ما يبدأ!`],
+      (a, t) => [`سألوا ${a}: ما هو أكبر إنجاز لك مع «${t}»؟`, `قال بفخر: تعلّمت أن أنظر إلى «${t}» بثقة تامة حتى لو ما أعرف وش أسوي فيه!`],
+      (a, t) => [`القاعدة الذهبية عند ${a} بخصوص «${t}»:`, `إذا اشتغل «${t}» من أول مرة، لا تلمسه، لا تتنفس جنبه، فقط ابتسم وامشِ!`]
+    ];
+
+    const state = {
+      tab: "generate",
+      mode: "MIX",
+      category: "ALL",
+      section: "FAVORITES",
+      currentJoke: curatedJokes[0],
+      favorites: [],
+      customJokes: [],
+      history: [curatedJokes[0]],
+      laughs: {},
+      stats: { gen: 1, create: 0, laugh: 0 }
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const catMeta = (id) => categories.find(c => c.id === id) || categories[1];
+
+    function showToast(msg) {
+      const t = $("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 2200);
+    }
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function makeCreativeJoke(cat, topic) {
+      const chosenCat = cat === "ALL" ? pick(categories.slice(1)).id : cat;
+      const t = topic.trim() || pick(defaultTopics);
+      const [setup, punchline] = pick(templates)(pick(actors), t);
+      return {
+        id: "gen_" + Date.now() + Math.random().toString(16).slice(2, 6),
+        setup,
+        punchline,
+        category: chosenCat,
+        style: "توليد إبداعي",
+        isGenerated: true
+      };
+    }
+
+    function generateJoke() {
+      const topic = $("topicInput").value.trim();
+      let next;
+      if (topic && state.mode !== "CREATIVE") {
+        const matches = [...curatedJokes, ...state.customJokes].filter(j =>
+          (state.category === "ALL" || j.category === state.category) &&
+          (j.setup.includes(topic) || (j.punchline || "").includes(topic))
+        );
+        next = matches.length ? pick(matches) : makeCreativeJoke(state.category, topic);
+      } else if (state.mode === "CREATIVE" || (state.mode === "MIX" && Math.random() > 0.65)) {
+        next = makeCreativeJoke(state.category, topic);
+      } else {
+        const pool = curatedJokes.filter(j => state.category === "ALL" || j.category === state.category);
+        const unvisited = pool.filter(j => j.id !== state.currentJoke.id);
+        next = pick(unvisited.length ? unvisited : pool);
+      }
+      state.currentJoke = next;
+      state.history = [next, ...state.history.filter(j => j.id !== next.id)].slice(0, 30);
+      state.stats.gen += 1;
+      render();
+    }
+
+    function render() {
+      // Tabs
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.className = "tab-btn py-2 rounded-xl text-xs font-bold transition " +
+          (active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)] hover:bg-[var(--background)]");
+      });
+      $("tab-generate").classList.toggle("hidden", state.tab !== "generate");
+      $("tab-create").classList.toggle("hidden", state.tab !== "create");
+      $("tab-library").classList.toggle("hidden", state.tab !== "library");
+      $("favBadge").textContent = state.favorites.length;
+
+      // Mode buttons
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        const active = btn.dataset.mode === state.mode;
+        btn.className = "mode-btn py-2 rounded-xl text-xs font-bold border transition " +
+          (active ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent" : "bg-[var(--background)] text-[var(--foreground)] border-[var(--border)]");
+      });
+
+      // Categories
+      const chipWrap = $("categoryChips");
+      chipWrap.innerHTML = "";
+      categories.forEach(c => {
+        const active = state.category === c.id;
+        const b = document.createElement("button");
+        b.textContent = `${c.emoji} ${c.title}`;
+        b.className = "px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition " +
+          (active ? "bg-[var(--secondary)] text-[var(--secondary-foreground)] border-transparent" : "bg-[var(--card)] text-[var(--foreground)] border-[var(--border)]");
+        b.onclick = () => { state.category = c.id; render(); };
+        chipWrap.appendChild(b);
+      });
+
+      // Current Joke
+      const j = state.currentJoke;
+      const cm = catMeta(j.category);
+      $("jokeCatBadge").textContent = `${cm.emoji} ${cm.title}`;
+      $("jokeMetaBadge").textContent = j.isCustom ? "✍️ من تأليفي" : (j.isGenerated ? "✨ مولّدة" : j.style);
+      $("jokeSetup").textContent = j.setup;
+      $("jokePunchlineWrap").classList.toggle("hidden", !j.punchline);
+      $("jokePunchline").textContent = j.punchline || "";
+      const isFav = state.favorites.some(f => f.id === j.id);
+      $("favBtn").textContent = isFav ? "❤️" : "🤍";
+      const lCount = state.laughs[j.id] || 0;
+      $("laughCount").textContent = lCount > 0 ? `(${lCount})` : "";
+
+      // Library sections
+      document.querySelectorAll(".sec-btn").forEach(btn => {
+        const active = btn.dataset.sec === state.section;
+        const count = btn.dataset.sec === "FAVORITES" ? state.favorites.length : (btn.dataset.sec === "MY_JOKES" ? state.customJokes.length : state.history.length);
+        const label = btn.dataset.sec === "FAVORITES" ? "المفضلة" : (btn.dataset.sec === "MY_JOKES" ? "نكتي" : "السجل");
+        btn.textContent = `${label} (${count})`;
+        btn.className = "sec-btn py-2 rounded-xl text-xs font-bold transition " +
+          (active ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "text-[var(--muted-foreground)]");
+      });
+
+      const q = $("librarySearch").value.trim().toLowerCase();
+      const source = state.section === "FAVORITES" ? state.favorites : (state.section === "MY_JOKES" ? state.customJokes : state.history);
+      const list = source.filter(item => !q || item.setup.toLowerCase().includes(q) || (item.punchline || "").toLowerCase().includes(q));
+      const wrap = $("libraryList");
+      wrap.innerHTML = "";
+      if (!list.length) {
+        wrap.innerHTML = `<div class="bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-8 text-center text-xs text-[var(--muted-foreground)]">لا توجد نكت هنا حالياً.</div>`;
+      } else {
+        list.forEach(item => {
+          const m = catMeta(item.category);
+          const card = document.createElement("div");
+          card.className = "bg-[var(--card)] border border-[var(--card-border)] rounded-2xl p-4 space-y-2 cursor-pointer hover:border-[var(--primary)] transition";
+          card.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[var(--background)] border border-[var(--border)]">${m.emoji} ${m.title}</span>
+              ${item.isCustom ? '<span class="text-xs text-[var(--secondary)] font-bold">نكتتي</span>' : ''}
+            </div>
+            <p class="text-sm font-bold">${item.setup}</p>
+            ${item.punchline ? `<p class="text-sm font-semibold text-[var(--primary)]">${item.punchline}</p>` : ''}
+          `;
+          card.onclick = () => { state.currentJoke = item; state.tab = "generate"; render(); };
+          wrap.appendChild(card);
+        });
+      }
+
+      // Stats
+      $("stGen").textContent = state.stats.gen;
+      $("stCreate").textContent = state.stats.create;
+      $("stFav").textContent = state.favorites.length;
+      $("stLaugh").textContent = state.stats.laugh;
+    }
+
+    // Wire events
+    const draftCatSel = $("draftCategory");
+    categories.slice(1).forEach(c => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = `${c.emoji} ${c.title}`;
+      draftCatSel.appendChild(opt);
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.onclick = () => { state.tab = btn.dataset.tab; render(); });
+    document.querySelectorAll(".mode-btn").forEach(btn => btn.onclick = () => { state.mode = btn.dataset.mode; render(); });
+    document.querySelectorAll(".sec-btn").forEach(btn => btn.onclick = () => { state.section = btn.dataset.sec; render(); });
+
+    $("generateBtn").onclick = generateJoke;
+    $("laughBtn").onclick = () => {
+      const id = state.currentJoke.id;
+      state.laughs[id] = (state.laughs[id] || 0) + 1;
+      state.stats.laugh += 1;
+      render();
+    };
+    $("favBtn").onclick = () => {
+      const j = state.currentJoke;
+      const exists = state.favorites.some(f => f.id === j.id);
+      state.favorites = exists ? state.favorites.filter(f => f.id !== j.id) : [j, ...state.favorites];
+      showToast(exists ? "أُزيلت من المفضلة" : "أُضيفت إلى المفضلة ❤️");
+      render();
+    };
+    $("copyBtn").onclick = () => {
+      const txt = state.currentJoke.punchline ? `${state.currentJoke.setup}\n\n${state.currentJoke.punchline}` : state.currentJoke.setup;
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      showToast("تم نسخ النكتة إلى الحافظة");
+    };
+    $("remixBtn").onclick = () => {
+      $("draftSetup").value = state.currentJoke.setup;
+      $("draftPunchline").value = state.currentJoke.punchline || "";
+      $("draftTwoPart").checked = Boolean(state.currentJoke.punchline);
+      $("punchlineFieldWrap").classList.toggle("hidden", !state.currentJoke.punchline);
+      draftCatSel.value = state.currentJoke.category;
+      state.tab = "create";
+      render();
+      showToast("يمكنك تعديل النكتة وحفظ نسختك");
+    };
+
+    $("draftTwoPart").onchange = (e) => {
+      $("punchlineFieldWrap").classList.toggle("hidden", !e.target.checked);
+      $("setupLabel").textContent = e.target.checked ? "المقدمة / السؤال" : "نص النكتة";
+    };
+    $("autoComposeBtn").onclick = () => {
+      const c = makeCreativeJoke(draftCatSel.value, "");
+      $("draftSetup").value = c.setup;
+      $("draftPunchline").value = c.punchline;
+      $("draftTwoPart").checked = true;
+      $("punchlineFieldWrap").classList.remove("hidden");
+    };
+    $("suggestSetupBtn").onclick = () => {
+      $("draftSetup").value = pick(curatedJokes).setup;
+    };
+    $("suggestPunchlineBtn").onclick = () => {
+      $("draftTwoPart").checked = true;
+      $("punchlineFieldWrap").classList.remove("hidden");
+      $("draftPunchline").value = pick(curatedJokes).punchline;
+    };
+    $("saveDraftBtn").onclick = () => {
+      const setup = $("draftSetup").value.trim();
+      const punchline = $("draftTwoPart").checked ? $("draftPunchline").value.trim() : "";
+      if (!setup) { showToast("اكتب نص النكتة أولاً"); return; }
+      const nj = { id: "custom_" + Date.now(), setup, punchline, category: draftCatSel.value, style: "من تأليفي", isCustom: true };
+      state.customJokes = [nj, ...state.customJokes];
+      state.favorites = [nj, ...state.favorites];
+      state.history = [nj, ...state.history];
+      state.currentJoke = nj;
+      state.stats.create += 1;
+      $("draftSetup").value = "";
+      $("draftPunchline").value = "";
+      state.section = "MY_JOKES";
+      state.tab = "library";
+      showToast("تم حفظ نكتتك وإضافتها للمفضلة 🎉");
+      render();
+    };
+
+    // Arabic voice synthesis (Web Speech API)
+    let isSpeaking = false;
+    let speechTimer = null;
+
+    function pickBestArabicVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const arabic = voices.filter(v => (v.lang || "").toLowerCase().startsWith("ar"));
+      if (!arabic.length) return null;
+      return (
+        arabic.find(v => /ar-ma/i.test(v.lang)) ||
+        arabic.find(v => /google|natural|neural/i.test(v.name)) ||
+        arabic[0]
+      );
+    }
+
+    function updateSpeakBtnUI() {
+      const btn = $("speakBtn");
+      if (!btn) return;
+      if (isSpeaking) {
+        btn.textContent = "⏹ إيقاف القراءة الصوتية";
+        btn.className = "w-full py-2.5 rounded-2xl bg-[var(--error)] text-white text-xs font-extrabold hover:opacity-90 transition flex items-center justify-center gap-2";
+      } else {
+        btn.textContent = "🔊 استمع إلى النكتة بصوت عربي";
+        btn.className = "w-full py-2.5 rounded-2xl bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-extrabold hover:opacity-90 transition flex items-center justify-center gap-2";
+      }
+    }
+
+    function stopSpeech() {
+      clearTimeout(speechTimer);
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      isSpeaking = false;
+      updateSpeakBtnUI();
+    }
+
+    function speakText(text, onDone) {
+      const u = new SpeechSynthesisUtterance(text.replace(/[.]{3}/g, "، ").replace(/[«»]/g, " "));
+      u.lang = "ar-SA";
+      u.rate = 0.95;
+      u.pitch = 1.03;
+      const v = pickBestArabicVoice();
+      if (v) { u.voice = v; u.lang = v.lang; }
+      u.onend = () => onDone && onDone();
+      u.onerror = () => { stopSpeech(); showToast("تعذّر تشغيل الصوت في هذا المتصفح"); };
+      window.speechSynthesis.speak(u);
+    }
+
+    $("speakBtn").onclick = () => {
+      if (!("speechSynthesis" in window)) {
+        showToast("متصفحك لا يدعم القراءة الصوتية");
+        return;
+      }
+      if (isSpeaking) {
+        stopSpeech();
+        return;
+      }
+      stopSpeech();
+      isSpeaking = true;
+      updateSpeakBtnUI();
+      const j = state.currentJoke;
+      if (j.punchline) {
+        speakText(j.setup, () => {
+          if (!isSpeaking) return;
+          speechTimer = setTimeout(() => {
+            if (!isSpeaking) return;
+            speakText(j.punchline, () => { isSpeaking = false; updateSpeakBtnUI(); });
+          }, 600);
+        });
+      } else {
+        speakText(j.setup, () => { isSpeaking = false; updateSpeakBtnUI(); });
+      }
+    };
+
+    const _origGenerateJoke = generateJoke;
+    $("generateBtn").onclick = () => { stopSpeech(); _origGenerateJoke(); };
+
+    $("librarySearch").oninput = render;
+    $("statsBtn").onclick = () => $("statsModal").classList.remove("hidden");
+    $("closeStatsBtn").onclick = () => $("statsModal").classList.add("hidden");
+    $("statsModal").onclick = (e) => { if (e.target === $("statsModal")) $("statsModal").classList.add("hidden"); };
+
+    render();
+  </script>
+</body>
+</html>
